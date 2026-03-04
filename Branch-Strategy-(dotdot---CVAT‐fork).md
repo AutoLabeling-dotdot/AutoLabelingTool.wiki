@@ -18,10 +18,14 @@ develop 브랜치는 개발 중 기능이 포함될 수 있으므로 SaaS 안정
 * CVAT 공식 레포의 release tag를 기준으로 `fetch + reset` 방식으로 동기화되는 **미러 브랜치**
 * 항상 reset 기반으로 upstream과 tag 기준 동기화(merge/pull 사용이나 commit 금지)
 * reset으로 로컬 브랜치 히스토리가 upstream tag 기준으로 변경되므로 origin/upstream-release와 히스토리를 맞추기 위해 force push가 필요함.
-* 업데이트 방법
+* 가장 최신 태그 확인하고
+  ```bash
+  git fetch upstream --tags  # tag 목록 가져오기
+  git tag --sort=-v:refname | head  # 최신 버전을 확인
+  ```
+  upstream-release 브랜치 동기화
   ```bash
   git switch upstream-release  # 혹은 checkout
-  git fetch upstream --tags
   git reset --hard <tag>  # 예시 git reset --hard v2.58.0
   git push origin upstream-release --force
   ```
@@ -32,7 +36,7 @@ develop 브랜치는 개발 중 기능이 포함될 수 있으므로 SaaS 안정
 * upstream-release의 변경사항을 주기적으로 merge하여 upstream 변경과 dotdot 커스터마이징을 통합함.
 * CI/CD 자동화
   - EC2 single 서버(single.2dot.ai)에 자동 배포 연동되어 있음(`.github/workflows/deploy-single.yml`)
-  - 사내 서버(172.16.0.172)에 연동된 자동 배포도 있으나 잠시 중단중.(`.github/workflows-old/deploy-dev.yml`)
+  - 사내 서버(172.16.0.172)에 연동된 자동 배포도 있으나 잠시 중단중(`.github/workflows-old/deploy-dev.yml`)
   - `docker-compose.yml`, `docker-compose.single.yml`을 사용하여 배포함
 * 사용 방법
   ```bash
@@ -53,7 +57,7 @@ develop 브랜치는 개발 중 기능이 포함될 수 있으므로 SaaS 안정
         ↓ (reset)
   origin/upstream-release ← 순수 미러(절대 수정 금지)
         ↓ (merge)
-  origin/develop          ← 여기서 충돌 해결
+  origin/develop          ← 여기서 충돌 해결(이후 태그 찍기 권장)
         ↓ (merge)
   origin/main             ← 운영
   ```
