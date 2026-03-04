@@ -100,7 +100,7 @@ git merge upstream-release
 
 develop에서 충돌 해결 후 안정화 → main으로 전달.
 
-**※ upstream-release에서는 절대 충돌을 해결하거나 commit하지 않는다. 충돌 해결은 항상 develop에서만 수행한다. (실수할 경우 reset 및 위 과정 다시 실행하면 ok)**
+**※ 만약 dotdot과 cvat 간 마이그레이션 파일 충돌 시, `python manage.py makemigrations --merge`로 새 마이그레이션 파일 생성 후 migrate로 해결**
 
 <br><br>
 
