@@ -19,12 +19,12 @@ develop 브랜치는 개발 중 기능이 포함될 수 있으므로 SaaS 안정
 * 항상 reset 기반으로 upstream과 tag 기준 동기화(merge/pull 사용이나 commit 금지)
 * reset으로 로컬 브랜치 히스토리가 upstream tag 기준으로 변경되므로 origin/upstream-release와 히스토리를 맞추기 위해 force push가 필요함.
 * 업데이트 방법
-   ```bash
-   git switch upstream-release  # 혹은 checkout
-   git fetch upstream --tags
-   git reset --hard <tag>  # 예시 git reset --hard v2.58.0
-   git push origin upstream-release --force
-   ```
+  ```bash
+  git switch upstream-release  # 혹은 checkout
+  git fetch upstream --tags
+  git reset --hard <tag>  # 예시 git reset --hard v2.58.0
+  git push origin upstream-release --force
+  ```
 
 ### 🟡 `develop`
 
@@ -33,28 +33,30 @@ develop 브랜치는 개발 중 기능이 포함될 수 있으므로 SaaS 안정
 * CI/CD 자동화
   - EC2 single 서버(single.2dot.ai)에 자동 배포 연동되어 있음(`.github/workflows/deploy-single.yml`)
   - 사내 서버(172.16.0.172)에 연동된 자동 배포도 있으나 잠시 중단중.(`.github/workflows-old/deploy-dev.yml`)
-* `docker-compose.yml`, `docker-compose.single.yml`을 사용하여 배포함
-   ```bash
-   git switch develop # 혹은 checkout
-   git merge upstream-release
-   ```
+  - `docker-compose.yml`, `docker-compose.single.yml`을 사용하여 배포함
+* 사용 방법
+  ```bash
+  git switch develop # 혹은 checkout
+  git merge upstream-release
+  ```
 
 ### 🔴 `main`
 
-* **운영 서버(prod) 배포 전용**
+* **운영 서버(main) 배포 전용**
 * 오직 stable한 develop 변경사항만 merge됨. 직접 commit 금지. 오직 develop에서 검증된 변경사항만 merge 가능.
-* CI/CD 자동화: EC2 main 서버(2dot.ai)에 자동 배포 연동되어 있음.
-* github actions workflow 파일은 `.github/workflows/deploy-main.yml`사용
-* `docker-compose.yml`, `docker-compose.main.yml`을 사용하여 배포함
-   ```
-   upstream tag (<v2.xx.x>)← 원본
-         ↓ (reset)
-   origin/upstream-release ← 순수 미러(절대 수정 금지)
-         ↓ (merge)
-   origin/develop          ← 여기서 충돌 해결
-         ↓
-   origin/main             ← 운영
-   ```
+* CI/CD 자동화
+  - EC2 main 서버(2dot.ai)에 자동 배포 연동되어 있음.(`.github/workflows/deploy-main.yml`)
+  - `docker-compose.yml`, `docker-compose.main.yml`을 사용하여 배포함
+* 사용 방법
+  ```
+  upstream tag (<v2.xx.x>)← 원본
+        ↓ (reset)
+  origin/upstream-release ← 순수 미러(절대 수정 금지)
+        ↓ (merge)
+  origin/develop          ← 여기서 충돌 해결
+        ↓ (merge)
+  origin/main             ← 운영
+  ```
 
 <br><br>
 
@@ -103,7 +105,6 @@ develop에서 충돌 해결 후 안정화 → main으로 전달.
 * 기능: `feature/xxx`
 * 버그 수정: `fix/xxx`
 * 배포 스크립트 등 인프라: `infra/xxx`
-* 업스트림 merge: commit에 `_merge_upstream_YYYYMMDD` 포함
 
 <br><br>
 
