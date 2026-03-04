@@ -2,105 +2,103 @@
 
 dotdot 프로젝트는 CVAT 오픈소스를 기반으로 SaaS 형태로 운영되며 다음 3가지 축으로 브랜치를 관리함.
 
-* **Upstream Sync 브랜치(upstream-develop)** — CVAT 공식 레포 업데이트 추종
+* **Upstream Sync 브랜치(upstream-release)** — CVAT 공식 레포 업데이트 추종
 * **Development 브랜치(develop)** — dotdot 기능 개발 및 통합
 * **Production 브랜치(main)** — 운영 환경에 배포되는 안정 버전
 
+develop 브랜치는 개발 중 기능이 포함될 수 있으므로 SaaS 안정성을 위해 release tag 기반으로 upstream을 추종한다.
 목표는 **업스트림 변경과 커스텀 개발을 명확히 분리하면서** 안정적인 배포 흐름(CI/CD)을 유지하는 것
 
 <br><br>
 
 ## 2. Branch List & Roles
 
-### 🔵 `upstream-develop`
+### 🔵 `upstream-release`
 
-* CVAT 공식 레포의 `develop` 브랜치를 주기적으로 pull 받아 동기화
-* 우리 코드와 충돌을 최소화하기 위해 **순수하게 upstream 추종 전용** 브랜치
-* 여기에 직접 commit 절대 금지
+* CVAT 공식 레포의 release tag를 기준으로 `fetch + reset` 방식으로 동기화되는 **미러 브랜치**
+* 항상 reset 기반으로 upstream과 tag 기준 동기화(merge/pull 사용이나 commit 금지)
+* reset으로 로컬 브랜치 히스토리가 upstream tag 기준으로 변경되므로 origin/upstream-release와 히스토리를 맞추기 위해 force push가 필요함.
 * 업데이트 방법
-```bash
-git switch upstream-develop
-git pull upstream develop
-```
+   ```bash
+   git switch upstream-release  # 혹은 checkout
+   git fetch upstream --tags
+   git reset --hard <tag>  # 예시 git reset --hard v2.58.0
+   git push origin upstream-release --force
+   ```
 
 ### 🟡 `develop`
 
-* dotdot의 **주 개발 브랜치**
-* 모든 기능 개발(feature)은 이 브랜치에서 파생
-* CI/CD 자동화: 사내 서버(172.16.0.172)에 자동 배포 연동되어 있음
-* upstream과 동일하게 DB·게이트웨이·리버스 프록시(Traefik)를 포함한 전체 docker compose 환경을 사용함
-* upstream-develop의 변화를 주기적으로 merge
-
-```bash
-git switch develop
-git merge upstream-develop
-```
+* dotdot의 **주 개발 브랜치**. 모든 기능 개발(feature)은 이 브랜치에서 파생
+* upstream-release의 변경사항을 주기적으로 merge하여 upstream 변경과 dotdot 커스터마이징을 통합함.
+* CI/CD 자동화
+  - EC2 single 서버(single.2dot.ai)에 자동 배포 연동되어 있음(`.github/workflows/deploy-single.yml`)
+  - 사내 서버(172.16.0.172)에 연동된 자동 배포도 있으나 잠시 중단중.(`.github/workflows-old/deploy-dev.yml`)
+* `docker-compose.yml`, `docker-compose.single.yml`을 사용하여 배포함
+   ```bash
+   git switch develop # 혹은 checkout
+   git merge upstream-release
+   ```
 
 ### 🔴 `main`
 
 * **운영 서버(prod) 배포 전용**
-* 오직 stable한 develop 변경사항만 merge됨
-* CI 자동화: 이미지 빌드 및 AWS ECR 푸시 연동되어 있음(현재 CD는 EC2 서버 접속 후 compose파일 기반 수동 배포)
-* DB는 RDS, Reverse Proxy는 ALB, FE는 nginx 포함된 프론트 이미지, BE 등 주요 서비스만 docker로 운영
-* 직접 개발 금지
+* 오직 stable한 develop 변경사항만 merge됨. 직접 commit 금지. 오직 develop에서 검증된 변경사항만 merge 가능.
+* CI/CD 자동화: EC2 main 서버(2dot.ai)에 자동 배포 연동되어 있음.
+* github actions workflow 파일은 `.github/workflows/deploy-main.yml`사용
+* `docker-compose.yml`, `docker-compose.main.yml`을 사용하여 배포함
+   ```
+   upstream tag (<v2.xx.x>)← 원본
+         ↓ (reset)
+   origin/upstream-release ← 순수 미러(절대 수정 금지)
+         ↓ (merge)
+   origin/develop          ← 여기서 충돌 해결
+         ↓
+   origin/main             ← 운영
+   ```
 
 <br><br>
 
-## 3. Workflow Summary (CI/CD)
-
-### ✔ develop push 시
-
-* dev 서버로 자동 배포
-* `react_nginx.conf` 사용
-* 이미지 태그: `:dev`
-* 프로젝트 내 `.github/workflows/deploy-dev` 참고
-
-### ✔ main push 시
-
-* prod 빌드 후 AWS ECR에 push
-* `react_nginx.prod.conf` 사용
-* 이미지 태그: `:prod`
-* 프로젝트 내 `.github/workflows/deploy-prod` 참고
-
-<br><br>
-
-## 4. Feature Development Flow
+## 3. Feature Development Flow
 
 ### 기능 개발 절차
 
-1. `develop`에서 브랜치 생성
+1. 이슈 생성
+
+2. `develop`에서 브랜치 생성
 
    ```bash
    git switch develop
-   git pull
+   git pull origin develop
    git switch -c feature/xxxx
    ```
 
-2. 개발 후 PR 생성
+3. 개발 후 PR 생성(이슈 연동)
 
-3. merge → GitHub Action(dev 자동 배포 수행)
+4. merge → GitHub Action(single 자동 배포 수행)
 
 <br><br>
 
-## 5. Upstream Sync Flow (CVAT 공식 레포 반영)
+## 4. Upstream Sync Flow (CVAT 공식 레포 반영)
 
-업스트림 변경을 가져오고 싶을 때
+CVAT의 새로운 release tag가 나오면 해당 tag 기준으로 upstream을 동기화한다.
 
 ```bash
-git switch upstream-develop
-git pull upstream develop
+git switch upstream-release
+git fetch upstream --tags
+git reset --hard v2.58.0(예시버전)
+git push origin upstream-release --force
 
 git switch develop
-git merge upstream-develop
+git merge upstream-release
 ```
 
-충돌 해결 후 develop에서 안정화 → main으로 전달.
+develop에서 충돌 해결 후 안정화 → main으로 전달.
 
-**※ upstream-develop에는 직접 commit 금지 (오직 upstream pull만 허용)**
+**※ upstream-release에서는 절대 충돌을 해결하거나 commit하지 않는다. 충돌 해결은 항상 develop에서만 수행한다. (실수할 경우 reset 및 위 과정 다시 실행하면 ok)**
 
 <br><br>
 
-## 6. Naming Rules
+## 5. Naming Rules
 
 * 기능: `feature/xxx`
 * 버그 수정: `fix/xxx`
@@ -109,12 +107,23 @@ git merge upstream-develop
 
 <br><br>
 
-## 7. Why this strategy?
+## 6. dotdot Tag 관리
 
-이 구조를 채택한 이유 참고
-
-* 업스트림과 dotdot 고유 코드가 섞이는 문제 방지
-* 개발/운영 환경 설정 분리 (nginx.conf dev/prod)
-* CI/CD 분기 명확화 — 버전별 다른 이미지 빌드 가능
-* 불필요한 workflow가 실행되는 혼란 제거
-* Fork 기반 SaaS 프로젝트에서 장기 유지보수를 용이하게 함
+* develop 충돌 해결 및 안정화 후 dotdot baseline tag 생성해둘 것
+  ```
+  git tag dotdot-base-v2.58.0
+  git push origin dotdot-base-v2.58.0
+  ```
+* 즉, cvat release 주기와 동일하게 dotdot baseline tag를 찍어두고 필요할 경우 다음 명령어를 사용해 upstream merge를 분석
+* dotdot 커스터마이징 확인
+  ```bash
+  git diff dotdot-base-v2.58.0
+  ```
+* upstream 변경 확인
+  ```bash
+  git diff dotdot-base-v2.58.0 upstream-release
+  ```
+* merge 충돌 분석
+  ```bash
+  git log dotdot-base-v2.58.0..develop
+  ```
